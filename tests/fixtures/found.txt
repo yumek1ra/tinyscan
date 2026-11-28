@@ -1,0 +1,5 @@
+sampletwo	1	2	2	@demo_user
+fixone	4	3	3	fixone
+nocnt	-1	1	7	No counter, "quoted"
+broken line without tabs
+zeta9	0	5	9	Привет

@@ -1,0 +1,28 @@
+[package]
+name = "tinyscan"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+name = "tinyscan"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tinyscan"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net"] }
+tokio-stream = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+axum = { version = "0.7", default-features = false, features = ["http1", "query", "tokio"] }
+serde = { version = "1", features = ["derive"] }
+regex = "1"
+rand = "0.8"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+codegen-units = 1

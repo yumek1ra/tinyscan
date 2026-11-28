@@ -1,0 +1,49 @@
+# --- сборка Rust ---
+/target/
+/target-*/
+**/*.rs.bk
+*.pdb
+
+# --- секреты и рабочие данные пользователя (в корне проекта / в --data-dir) ---
+/.env
+/.env.*
+!/.env.example
+/config.json
+/presets.json
+/finds.jsonl
+/seen.txt
+/found.txt
+/data/
+*.jsonl.bak
+*.txt.bak
+
+# --- временные файлы атомарной записи, бэкапы, логи ---
+*.tmp
+*.bak
+*.orig
+*.rej
+*.log
+
+# --- редакторы и IDE ---
+/.vscode/
+/.idea/
+*.swp
+*.swo
+*~
+*.iml
+
+# --- ОС ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# --- служебные каталоги инструментов ---
+/.omc/
+/.claude/
+/_tmp/
+
+# --- прогоны тестов и проверок ---
+/tests/**/tmp/
+/coverage/
+*.profraw

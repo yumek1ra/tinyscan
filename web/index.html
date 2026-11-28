@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<title>Tinyscan</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9"></circle>
+      <circle cx="12" cy="12" r="5"></circle>
+      <path d="M12 12 L19 6"></path>
+      <circle cx="12" cy="12" r="1.2" fill="currentColor"></circle>
+    </svg>
+    <span class="brand-name">Tinyscan</span>
+  </div>
+  <nav class="nav" id="nav" aria-label="Разделы">
+    <a href="#/dashboard" data-route="dashboard">Панель</a>
+    <a href="#/generator" data-route="generator">Генератор</a>
+    <a href="#/finds" data-route="finds">Находки</a>
+    <a href="#/log" data-route="log">Лог и лимиты</a>
+    <a href="#/telegram" data-route="telegram">Telegram</a>
+  </nav>
+  <div class="conn">
+    <span id="state-pill" class="pill" role="status" aria-live="polite">Загрузка</span>
+    <span id="conn-dot" class="dot" role="img" aria-label="Связь с сервером: нет данных"></span>
+  </div>
+</header>
+
+<section id="unauth" class="unauth" hidden>
+  <div class="unauth-card">
+    <h1>Откройте ссылку из консоли</h1>
+    <p>Сессия не найдена или токен недействителен. Интерфейс доступен только по адресу с токеном, который сервер печатает при запуске.</p>
+    <p>Запустите <code>tinyscan --ui</code> и откройте в браузере адрес вида</p>
+    <p><code>http://127.0.0.1:8787/#s=&lt;токен&gt;</code></p>
+    <p class="muted">Токен создаётся заново при каждом запуске, поэтому после перезапуска нужна новая ссылка.</p>
+  </div>
+</section>
+
+<main id="view" class="view" tabindex="-1"></main>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<noscript><p class="noscript">Для работы интерфейса нужен JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>

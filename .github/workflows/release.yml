@@ -1,0 +1,127 @@
+name: release
+
+# Релиз собирается при пуше тега vX.Y.Z. Версия в теге должна совпадать с Cargo.toml.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc,     os: windows-latest, zig: false, archive: zip }
+          - { target: aarch64-pc-windows-msvc,    os: windows-latest, zig: false, archive: zip }
+          # Linux собирается статически (musl): один бинарник работает на любом дистрибутиве.
+          - { target: x86_64-unknown-linux-musl,  os: ubuntu-latest,  zig: true,  archive: tar.gz }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest,  zig: true,  archive: tar.gz }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Версия тега совпадает с Cargo.toml
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)"
+          echo "tag=$tag cargo=$ver"
+          test "$tag" = "$ver"
+
+      - name: Rust toolchain
+        shell: bash
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+          rustc --version
+
+      - name: Zig и cargo-zigbuild (кросс-сборка Linux)
+        if: matrix.zig
+        run: pip install cargo-zigbuild==0.24.1 ziglang==0.17.1
+
+      - name: Сборка
+        shell: bash
+        run: |
+          if [ "${{ matrix.zig }}" = "true" ]; then
+            cargo zigbuild --release --locked --target ${{ matrix.target }}
+          else
+            cargo build --release --locked --target ${{ matrix.target }}
+          fi
+
+      - name: Упаковка (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $name = "tinyscan-$env:GITHUB_REF_NAME-${{ matrix.target }}"
+          New-Item -ItemType Directory $name | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/tinyscan.exe", README.md, .env.example, words.example.txt $name
+          Compress-Archive -Path $name -DestinationPath "$name.zip"
+          "ASSET=$name.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Упаковка (Linux)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          name="tinyscan-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/tinyscan" README.md .env.example words.example.txt "$name/"
+          chmod +x "$name/tinyscan"
+          tar -czf "$name.tar.gz" "$name"
+          echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Контрольные суммы
+        working-directory: dist
+        run: |
+          ls -l
+          sha256sum tinyscan-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Создание релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          Первый релиз Tinyscan: поиск маленьких открытых Telegram-каналов по случайным именам, локальный веб-интерфейс, предпросмотр каналов с фото и видео.
+
+          | Платформа | Архив |
+          |---|---|
+          | Windows x64 | `tinyscan-<версия>-x86_64-pc-windows-msvc.zip` |
+          | Windows arm64 | `tinyscan-<версия>-aarch64-pc-windows-msvc.zip` |
+          | Linux x64 (статический, musl) | `tinyscan-<версия>-x86_64-unknown-linux-musl.tar.gz` |
+          | Linux arm64 (статический, musl) | `tinyscan-<версия>-aarch64-unknown-linux-musl.tar.gz` |
+
+          Запуск: распакуйте, скопируйте `.env.example` в `.env`, укажите `TG_BOT_TOKEN` и `TG_CHAT_ID`, затем `tinyscan --ui`. Ссылка с токеном сессии печатается в консоль. Подробности в README.
+
+          Проверка: `sha256sum -c SHA256SUMS` (Linux) или `Get-FileHash` (Windows).
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Tinyscan $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag
